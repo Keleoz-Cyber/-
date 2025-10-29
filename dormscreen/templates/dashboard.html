@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>🏫 宿舍环境大屏</h2>
+
+<!-- 房间选择 -->
+<div style="margin-bottom:10px;">
+  <label>选择房间：</label>
+  <select id="room" onchange="reloadAll()" style="padding:4px 8px;">
+    <option value="1">房间 1</option>
+    <option value="2">房间 2</option>
+    <option value="3">房间 3</option>
+  </select>
+</div>
+
+<!-- 概览数据 -->
+<div class="kpi" id="kpi">加载中...</div>
+
+<!-- 图表容器 -->
+<div id="chart" style="height:400px;"></div>
+
+<!-- 告警 -->
+<h3>告警</h3>
+<ul id="alerts"></ul>
+
+<script>
+async function loadKPI(){
+  const j = await (await fetch('/api/overview')).json();
+  const a = j.avg || {};
+  document.getElementById('kpi').innerText =
+    `10分钟均值： 温度 ${a.temp ?? '-'} ℃ | 湿度 ${a.humi ?? '-'} % | CO₂ ${a.co2 ?? '-'} ppm`;
+}
+
+async function fetchSeries(roomId, metric){
+  const url = `/api/timeseries?room_id=${roomId}&metric=${metric}&hours=6`;
+  const j = await (await fetch(url)).json();
+  return j.points || [];
+}
+
+async function loadSeries(){
+  const roomId = document.getElementById("room").value;
+  const co2  = await fetchSeries(roomId, 'co2');
+  const temp = await fetchSeries(roomId, 'temp');
+  const humi = await fetchSeries(roomId, 'humi');
+
+  const chart = echarts.init(document.getElementById('chart'));
+  chart.setOption({
+    title:{text:`房间 #${roomId} 最近6小时环境变化`},
+    tooltip:{trigger:'axis'},
+    legend:{data:['CO₂','温度','湿度']},
+    xAxis:{type:'time'},
+    yAxis:[
+      {type:'value', name:'CO₂(ppm)', position:'left'},
+      {type:'value', name:'温度/湿度', position:'right'}
+    ],
+    series:[
+      {type:'line', name:'CO₂',  data:co2,  yAxisIndex:0, smooth:true},
+      {type:'line', name:'温度', data:temp, yAxisIndex:1, smooth:true},
+      {type:'line', name:'湿度', data:humi, yAxisIndex:1, smooth:true}
+    ]
+  });
+}
+
+async function loadAlerts(){
+  const j = await (await fetch('/api/alerts')).json();
+  document.getElementById('alerts').innerHTML =
+    (j||[]).map(x=>`<li>${x.ts} #${x.room_id} ${x.msg}</li>`).join('') || '<li>暂无</li>';
+}
+
+async function reloadAll(){
+  await loadKPI();
+  await loadSeries();
+  await loadAlerts();
+}
+
+// 页面加载时自动刷新
+reloadAll();
+</script>
+{% endblock %}

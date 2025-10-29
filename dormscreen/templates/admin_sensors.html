@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>传感器管理</h2>
+<form method="post" action="/admin/sensors" class="row">
+  房间
+  <select name="room_id">
+    {% for r in rooms %}<option value="{{ r.id }}">{{ r.building.name }}-{{ r.name }}</option>{% endfor %}
+  </select>
+  类型
+  <select name="type">
+    <option>temp</option><option>humi</option><option>co2</option><option>pm25</option><option>power</option>
+  </select>
+  SN <input name="sn" required>
+  单位 <input name="unit" placeholder="℃ / % / ppm">
+  <button>新增</button>
+</form>
+<table class="table">
+  <tr><th>ID</th><th>房间</th><th>类型</th><th>SN</th><th>单位</th><th>操作</th></tr>
+  {% for i in items %}
+  <tr>
+    <td>{{ i.id }}</td><td>{{ i.room.building.name }}-{{ i.room.name }}</td>
+    <td>{{ i.type }}</td><td>{{ i.sn }}</td><td>{{ i.unit }}</td>
+    <td>
+      <form method="post" action="/admin/sensors/{{ i.id }}/delete" onsubmit="return confirm('确认删除?');">
+        <button class="danger">删除</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

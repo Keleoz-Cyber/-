@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>房间管理</h2>
+<form method="post" action="/admin/rooms" class="row">
+  楼栋
+  <select name="building_id">
+    {% for b in buildings %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+  </select>
+  房间号 <input name="name" required size="6">
+  楼层 <input name="floor" size="4">
+  <button>新增</button>
+</form>
+<table class="table">
+  <tr><th>ID</th><th>楼栋</th><th>房间</th><th>楼层</th><th>操作</th></tr>
+  {% for i in items %}
+  <tr>
+    <td>{{ i.id }}</td><td>{{ i.building.name }}</td><td>{{ i.name }}</td><td>{{ i.floor }}</td>
+    <td>
+      <form method="post" action="/admin/rooms/{{ i.id }}/delete" onsubmit="return confirm('确认删除?');">
+        <button class="danger">删除</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
